@@ -1,0 +1,6 @@
+{
+  "name": "ShiftSleep",
+  "description": "Roster-first sleep planner for night-shift and rotating-shift nurses with AI roster scan, pre-shift naps, OLED day sleep mode, 48-hour flip recovery, and Shift Buddies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

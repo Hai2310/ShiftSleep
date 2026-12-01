@@ -1,0 +1,350 @@
+Bạn là Product Designer, Kỹ sư Mobile (iOS/Android) và Growth Marketer chuyên mảng Consumer Subscription App.
+Hãy thiết kế và build một ứng dụng hoàn chỉnh tên tạm là **ShiftSleep**: ứng dụng ngủ đầu tiên xây theo triết lý **ROSTER-FIRST** cho người làm ca đêm và ca xoay — bắt đầu tập trung tuyệt đối vào **Y TÁ tại Mỹ (RN/LPN làm ca 12 tiếng)**, sau đó mới mở sang kho vận, cứu hỏa/cảnh sát, nhà máy và khách sạn.
+
+NGUYÊN TẮC CẤM:
+- Không build app thiền chung chung kiểu Calm/Headspace.
+- Không bao giờ khuyên "ngủ đúng 22h mỗi ngày" hay "giữ giờ ngủ cố định".
+- Người dùng vừa tan ca đêm 12 tiếng lúc 7:00 sáng — toàn bộ giờ ngủ, giấc ngủ ngắn, giờ cắt caffeine và ánh sáng phải tính lại tự động từ lịch trực thật của họ.
+
+========================
+0. CHẾ ĐỘ THỰC THI (CHỌN ĐÚNG THEO CÔNG CỤ ĐANG CHẠY)
+========================
+- Nếu bạn đang ở chat thuần (ChatGPT, Claude, Gemini): Trả đầy đủ 12 mục ở Phần 12 theo đúng thứ tự. Nếu giới hạn độ dài, xuất trọn vẹn Mục 1–7 trước rồi dừng lại hỏi "Tiếp tục Mục 8–12?" — tuyệt đối không tóm tắt sơ sài hay cắt cụt code.
+- Nếu bạn đang ở công cụ build app (Cursor, Lovable, v0, Bolt, Windsurf): Xác nhận kiến trúc ngắn gọn trong 10 dòng, sau đó build theo đúng 4 Phase (Phase 1: Roster + Parser + Algorithm -> Phase 2: Home + Pre-Shift Nap + Live Timer -> Phase 3: Day Sleep Mode + Recovery 48h + Share Cards -> Phase 4: Paywall + Buddies + Settings/Compliance). Không bỏ qua dữ liệu mẫu và test trường hợp biên.
+
+========================
+1. BỐI CẢNH THỊ TRƯỜNG & ĐỊNH VỊ (dùng để ra quyết định, không in lên UI)
+========================
+- ~24–26,5 triệu lao động Mỹ làm ca (~16% lực lượng lao động); ~30% trong ~3 triệu y tá đăng ký hành nghề ở Mỹ làm ca đêm (ước tính tham chiếu).
+- Thị trường app ngủ ước tính ~$2,8 tỉ (2025) hướng tới ~$8,9 tỉ (2034, CAGR ~14,2% — ước tính bên thứ ba, không dùng làm cam kết doanh thu).
+- Mốc giá đối thủ: Calm / Headspace ~$69,99/năm; Sleep Cycle ~$39,99/năm.
+- Điểm yếu đối thủ: Không nhập lịch trực, không có chế độ ngủ ban ngày thật, không tối ưu giấc ngủ ngắn trước ca, không tính nợ ngủ và kế hoạch lật nhịp (circadian flip) sau chuỗi ca đêm.
+- Lợi thế phòng thủ dài hạn (Moat): Không chỉ là tính năng (vì Calm có thể sao chép "shift mode"), mà là **mẫu lịch theo khoa/bệnh viện + cộng đồng y tá + nhóm cùng ca + lịch sử cá nhân hóa theo chu kỳ xoay ca**.
+
+Thông điệp định vị bắt buộc giữ nguyên ở mọi điểm chạm:
+- EN (chính): "Half the price of Calm. Built for your shift, not for 9-to-5."
+- VI (bản địa hóa): "Nửa giá Calm. Xây cho ca của bạn, không phải cho giờ hành chính."
+
+Tệp mục tiêu Giai đoạn 1:
+- Y tá Mỹ làm ca đêm / ca xoay 12 tiếng (thu nhập ổn định, hoạt động cực mạnh trên TikTok #NightShiftNurse, Instagram, r/nursing, Facebook group khoa/bệnh viện).
+- Không làm marketing đại trà "cho mọi người làm ca" trước khi giữ chân tốt nhóm y tá.
+
+========================
+2. NGUYÊN TẮC SẢN PHẨM (BẤT KHẢ XÂM PHẠM)
+========================
+1. **Roster-First:** Lịch trực là dữ liệu đầu vào số 1. Không có lịch trực thì app không có lý do tồn tại.
+2. **Giải thích trong 1 câu (1-Line Why):** Mọi mốc giờ (ngủ chính, ngủ ngắn, cắt caffeine, tránh sáng) đều phải có đúng 1 câu lý do ngắn gọn, thực tế.
+3. **Nhanh hơn Calm (<10 giây):** Mở app là thấy ngay "Cửa sổ ngủ tiếp theo" và đồng hồ đếm ngược, không feed bài viết, không 5 màn hình giới thiệu.
+4. **Thiết kế cho mắt mệt:** Dark mode mặc định, chữ lớn, tương phản cao, thao tác 1 tay / 1 chạm khi đang nằm. Không linh vật, không gamification trẻ con, không gradient tím-hồng kiểu app thiền.
+5. **Tuân thủ y tế tuyệt đối:** Chỉ là công cụ vệ sinh giấc ngủ (sleep hygiene) và coaching. Không chẩn đoán, không phác đồ, không kê liều thuốc/melatonin. Xem Mục 11.
+
+========================
+3. MVP — ĐÚNG 5 TÍNH NĂNG CỐT LÕI (LÀM SÂU, KHÔNG LÀM RỘNG)
+========================
+
+[TÍNH NĂNG 1] Nhập lịch trực siêu tốc (<30 giây) -> Kế hoạch ngủ theo ca
+- 4 cách nhập: (a) Chụp ảnh / tải ảnh lịch trực (OCR/Vision bóc tách ca từ bảng Kronos, UKG, lịch in -> hiện màn hình xác nhận 1 chạm), (b) Dán text lịch trực lộn xộn, (c) Chọn mẫu ca có sẵn (12h Night, 12h Day, Rotating, 24/48, 3x8h, 4-on/3-off, Panama 2-2-3), (d) Nhập tay / chạm lịch lưới.
+- Tự nhận diện: giờ vào ca, giờ tan ca, ngày nghỉ, chuỗi ca đêm liên tiếp, ngày chuyển giao (flip day).
+- Output trọng tâm: Cửa sổ ngủ chính tiếp theo (giờ đi ngủ — giờ dậy), tự cộng/trừ thời gian di chuyển 2 chiều và thời gian chuẩn bị cá nhân.
+- Đổi 1 ca duy nhất -> toàn bộ cửa sổ ngủ, giấc ngủ ngắn, giờ cắt caffeine và ánh sáng tự tính lại tức thì.
+
+[TÍNH NĂNG 2] Tối ưu giấc ngủ ngắn trước ca (Pre-Shift Nap)
+- Tự động chèn trước ca đêm đầu tiên (hoặc giữa các ca sát giờ): gợi ý giờ ngủ ngắn và thời lượng (20 phút power nap hoặc 90 phút full cycle, cho phép tùy chỉnh).
+- Tự đặt 2 mốc báo thức: Báo thức dậy + Báo thức "Bắt đầu chuẩn bị đi làm".
+- Nút 1 chạm "Start Pre-Shift Nap" kèm bộ đếm ngược, âm thanh nền tùy chọn và hiển thị **Live Activity / Lock Screen Timer**.
+- Sau khi dậy: chấm điểm tỉnh táo 1 chạm (1–5). Lưu vào lịch sử để tự điều chỉnh gợi ý thời lượng nap cho các tuần sau.
+
+[TÍNH NĂNG 3] Chế độ ngủ ban ngày (Day Sleep Mode)
+- Kích hoạt 1 chạm khi về nhà lúc sáng: chuyển màn hình sang cực tối (OLED true-black), hướng dẫn 1 chạm bật Focus / Do Not Disturb của máy, chặn toàn bộ thông báo nội bộ.
+- Checklist 30 giây trước khi ngủ (tùy chỉnh được): rèm chắn sáng, bịt mắt, nút tai/tiếng ồn nền, phòng mát, sạc điện thoại ngoài tầm tay, treo biển "Sleeping after night shift".
+- **Tích hợp nút "Notify Home" (1 chạm):** Tạo tin nhắn/ảnh ngắn gửi vợ/chồng/người cùng nhà (*"Just finished my 12h night shift. Sleeping 08:30–15:30. Please call only for emergencies."*).
+- Máy phát tiếng ồn trắng / nâu / hồng / mưa nhẹ có **hẹn giờ tắt cứng trước giờ báo thức dậy**, tuyệt đối không phát vô hạn làm người dùng ngủ quên qua ca sau.
+
+[TÍNH NĂNG 4] Nợ ngủ (Sleep Debt) + Kế hoạch lật nhịp hồi phục 48h
+- Tính nợ ngủ tích lũy 7 ngày: (Giờ ngủ mục tiêu người dùng tự đặt) trừ (Giờ ngủ thực tế ghi tay hoặc đồng bộ HealthKit / Health Connect nếu cấp quyền).
+- Màn hình chính chỉ hiển thị 2 chỉ số tối giản: **"Sleep Debt: 4.5h"** và **"Recovery Score: 62/100"**. Biểu đồ chi tiết cất vào màn hình Recovery.
+- Sau chuỗi 2–4 ca đêm liên tiếp: tự động sinh **48-Hour Flip Plan** (ngày nghỉ 1 ngủ bù/ngủ neo bao nhiêu giờ, khung giờ ra nắng để kéo nhịp sinh học, thời điểm quay về giờ ngủ ban đêm bình thường).
+
+[TÍNH NĂNG 5] Thư giãn theo giờ ca + Timeline Caffeine & Ánh sáng
+- Các bài thư giãn âm thanh ngắn 5–20 phút kích hoạt theo **giờ ngủ thật của người dùng** (ví dụ 8:00 AM), lọc đúng bối cảnh: *After 12h Night*, *Pre-Shift Nap*, *Off-Day Reset*. Không làm thư viện hàng trăm bài.
+- **Unified Shift Timeline:** Gắn trực tiếp trên thanh thời gian ca trực:
+  - Giờ uống caffeine cuối cùng được khuyến nghị (tính ngược từ cửa sổ ngủ chính).
+  - Khung giờ nên tiếp xúc ánh sáng khi vào ca và khung giờ nên hạn chế ánh sáng mạnh (ví dụ nhắc đeo kính râm trên đường lái xe về nhà lúc 7:00 AM nếu bật tùy chọn).
+- Mọi lời khuyên trình bày ở mức hướng dẫn vệ sinh giấc ngủ phổ thông, tuyệt đối không viết như y lệnh.
+
+========================
+4. THUẬT TOÁN KẾ HOẠCH NGỦ (VIẾT RÕ, TEST ĐƯỢC)
+========================
+Đầu vào:
+- `shifts[]`: `{ id, start_at (ISO + TZ), end_at (ISO + TZ), type (day|night|24h|off) }`
+- `commute_min` (mặc định 25p mỗi chiều), `prep_min` (mặc định 45p trước ca), `wind_down_min` (mặc định 30p sau khi về nhà)
+- `target_sleep_hours` (mặc định 8.0h, tùy chỉnh 6.0–10.0h)
+- `caffeine_buffer_hours` (mặc định 8h trước giờ ngủ chính, tùy chỉnh 6–10h)
+- `sleep_logs[]` (7 ngày gần nhất)
+
+Quy tắc tính toán bắt buộc:
+1. **Giữa 2 ca đêm liên tiếp:** Cửa sổ ngủ chính bắt đầu tại `E_prev + commute_min + wind_down_min`, kết thúc không muộn hơn `S_next - commute_min - prep_min`. Ưu tiên 1 khối ngủ liên tục dài nhất vào ban ngày thay vì chia mảnh.
+2. **Trước ca đêm đầu tiên của chuỗi:** Chèn 1 Pre-Shift Nap buổi chiều/tối trước `S_first - commute_min - prep_min - 30p` (mặc định gợi ý 90p nếu trống >= 3h, hoặc 20p nếu lịch gấp).
+3. **Sau ca đêm cuối cùng (Flip Day -> 48h Recovery Plan):**
+   - Sáng ngay sau ca cuối: gợi ý giấc ngủ neo (anchor sleep) ngắn hơn bình thường (3–4,5h tùy mức nợ ngủ) để tối hôm đó vẫn đủ áp lực ngủ (sleep pressure) quay về nhịp đêm, kèm khung giờ tiếp xúc ánh sáng chiều.
+   - Đêm thứ 1 & Ngày thứ 2: kéo dài cửa sổ ngủ đêm cộng thêm phần bù nợ ngủ (giới hạn bù an toàn, không ép ngủ quá mức).
+4. **Cảnh báo thiếu khoảng trống (Tight Turnaround < 5h):** Nếu khoảng trống khả thi giữa 2 ca cho giấc ngủ chính `< 5 giờ`, app PHẢI hiện cảnh báo trung thực ("Turnaround too tight for full sleep"), hiển thị rõ số giờ tối đa có thể ngủ và đề xuất bổ sung giấc ngủ ngắn chiến lược — tuyệt đối không dán nhãn "Optimal".
+5. **Caffeine & Ánh sáng:** Bắt buộc suy xuất trực tiếp từ `main_sleep.start_at` của cùng chu kỳ; không tính độc lập.
+
+Các trường hợp biên (Edge Cases) phải viết unit test rõ ràng:
+- Ca xuyên qua nửa đêm (19:00 -> 07:00 hôm sau) và ca 24h (24/48).
+- Ngày nghỉ đơn lẻ xen giữa 2 chuỗi ca đêm (1 day off between nights — giữ gần nhịp đêm thay vì lật hoàn toàn sang ngày).
+- Đổi múi giờ (travel nurse đi công tác khác bang) hoặc đổi giờ mùa hè (DST).
+- Dán lịch thiếu ngày hoặc trùng giờ ca.
+- Sửa/xóa 1 ca đơn lẻ giữa tuần -> chỉ tính lại từ mốc bị ảnh hưởng, giữ nguyên log quá khứ.
+
+========================
+5. KIẾN TRÚC MÀN HÌNH & LUỒNG NGƯỜI DÙNG
+========================
+1. **Onboarding (tối đa 4 bước, <90 giây):**
+   - Bước 1: Chọn nghề (Nurse 12h lên đầu tiên) -> Bước 2: Chọn mẫu ca phổ biến -> Bước 3: Chụp/Dán lịch tuần này (có nút "Try sample 3-night nurse schedule" để thử trong 1 chạm) -> Bước 4: **Aha Moment** — hiển thị ngay cửa sổ ngủ tiếp theo + dự báo nợ ngủ chuỗi ca này TRƯỚC KHI hỏi tạo tài khoản, xin quyền hay hiện paywall.
+2. **Home / Today (Màn hình chính — 0 nhiễu):**
+   - Header: Ca hôm nay + đồng hồ đếm ngược đến mốc tiếp theo (Giờ cắt caffeine / Giờ ngủ ngắn / Giờ ngủ chính).
+   - 2 nút hành động lớn 1 chạm: **Start Day Sleep** & **Pre-Shift Nap**.
+   - Thanh Timeline trực quan 24h (Ca làm -> Di chuyển -> Ngủ -> Caffeine cutoff).
+   - Thẻ tóm tắt 1 dòng: Sleep Debt & Recovery Score.
+3. **Roster:** Lưới lịch tuần/tháng, nút "Scan / Paste Roster" luôn nổi bật, chạm 1 ô để sửa nhanh 1 ca.
+4. **Nap:** Hẹn giờ 20p/90p, âm thanh nền, chấm tỉnh táo 1–5 sau khi dậy, nút chia sẻ màn hình hoàn thành.
+5. **Sleep (Day Sleep Mode):** Nền đen OLED, checklist 30 giây, nút "Notify Home", máy phát tiếng ồn có hẹn giờ tắt cứng theo báo thức.
+6. **Recovery:** Nợ ngủ 7 ngày, Điểm hồi phục, Kế hoạch 48h Flip Plan, nút tạo **Thẻ chia sẻ 9:16**.
+7. **Library:** 10–15 bài thư giãn ngắn đúng bối cảnh ca kíp (không làm kho đồ sộ).
+8. **Buddies:** Nhóm cùng khoa (Shift Buddies), streak ngủ đúng kế hoạch của nhóm, lời mời bằng mã/link + cơ chế tặng 14 ngày Pro.
+9. **Settings:** Giờ ngủ mục tiêu, di chuyển/chuẩn bị, thông báo (4 loại), HealthKit/Health Connect, quản lý gói Pro, khôi phục mua hàng, xuất dữ liệu & xóa tài khoản vĩnh viễn.
+
+Quy tắc Thông báo đẩy (Anti-Annoyance):
+- Mặc định CHỈ bật đúng 4 loại: (1) Sắp tới giờ ngủ chính, (2) Sắp tới giờ ngủ ngắn trước ca, (3) Báo thức dậy, (4) Giờ cắt caffeine.
+- Bổ sung đúng 1 thông báo hệ thống khi lịch chuyển đổi: *"Your roster rotated. Sleep plan recalculated."*
+- Cấm gửi thông báo khuyến mãi hoặc nhắc nhở vào giữa giấc ngủ ngày. 1 thông báo sai giờ = người dùng xóa app.
+
+========================
+6. DESIGN SYSTEM (THẨM MỸ DÂN ĐI CA)
+========================
+- **Chế độ màu:** True-Dark / Deep Slate là bản mặc định và duy nhất ở MVP (Light mode chỉ làm tùy chọn phụ sau).
+- **Bảng màu tối giản (Semantic, không màu mè):**
+  - Nền chính: `#0B0F14` (Night Slate) / OLED Sleep Mode: `#000000`
+  - Bề mặt thẻ: `#141B24` với viền mảnh `#222E3C`
+  - Màu nhấn Giờ ngủ (Sleep Accent): `#38BDF8` (Calm Ice Blue) hoặc `#5EEAD4` (Soft Teal)
+  - Màu nhấn Ca làm (Shift Accent): `#F59E0B` (Amber) — cảnh báo chặt/caffeine dùng `#FB7185` (Muted Coral)
+  - Chữ chính: `#F1F5F9`, Chữ phụ: `#94A3B8` (đảm bảo chuẩn tương phản WCAG AA/AAA khi mắt mệt).
+- **Typography:** Font sans-serif hiện đại sắc nét (Inter / SF Pro Display), số giờ dùng `tabular-nums` (cỡ lớn 32–48px cho đồng hồ và khung giờ ngủ).
+- **Ngôn ngữ hình ảnh:** Timeline, khối ca trực, biểu đồ mặt đồng hồ 24h. Không dùng ảnh stock người cười trên giường.
+- **Hiệu năng:** Chuyển cảnh nhẹ (<200ms), mở nguội <1,5 giây trên máy tầm trung.
+
+========================
+7. KỸ THUẬT, OFFLINE & DỮ LIỆU
+========================
+- **Stack đề xuất:** React Native (Expo) hoặc Flutter (iOS + Android), Backend: Supabase (Postgres + Auth + Edge Functions cho OCR roster parser), Thanh toán: RevenueCat, Analytics: PostHog, Crash Reporting: Sentry.
+- **Native Capabilities bắt buộc:**
+  - Offline-first (SQLite / WatermelonDB / MMKV) cho Home, Roster, Nap, Day Sleep Mode. Đồng bộ nền khi có mạng.
+  - Báo thức & Local Notifications chuẩn hệ điều hành (`Notifee` / `expo-notifications` + hướng dẫn bật Time Sensitive / Bypass DND trên iOS & Exact Alarm trên Android).
+  - **iOS Live Activities (WidgetKit) & Android Ongoing Notification:** Hiển thị đếm ngược Day Sleep / Pre-Shift Nap / Caffeine Cutoff ngay ngoài màn hình khóa.
+- **Data Model tối thiểu:**
+  - `users`: id, role, timezone, target_sleep_min, commute_min, prep_min, wind_down_min, caffeine_buffer_min, plan_tier (free|pro|team), trial_end_at, referral_code
+  - `shifts`: id, user_id, start_at, end_at, shift_type, source (ocr|paste|template|manual), unit_label, updated_at
+  - `sleep_plans`: id, user_id, plan_date, main_sleep_start, main_sleep_end, nap_start, nap_duration_min, caffeine_cutoff_at, light_guidance_json, warning_flag, algo_version
+  - `sleep_logs`: id, user_id, start_at, end_at, source (manual|healthkit|health_connect), alertness_rating (1-5), drowsy_driving_flag (bool)
+  - `nap_sessions`: id, user_id, planned_min, actual_min, started_at, ended_at, alertness_after (1-5)
+  - `buddy_groups`: id, name, invite_code, streak_days, created_by
+  - `buddy_members`: group_id, user_id, joined_at, last_sync_date
+  - `subscriptions`: user_id, store, product_id, status, expires_at
+- **Quyền riêng tư:** Không bán dữ liệu sức khỏe, không gắn SDK quảng cáo theo dõi vào các màn hình giấc ngủ. Có nút Export JSON/CSV và Delete Account & All Data trong Settings.
+
+========================
+8. MÔ HÌNH KIẾM TIỀN & PAYWALL CHUYỂN ĐỔI CAO
+========================
+- **Free (dùng thật, tạo thói quen):**
+  - Nhập/dán lịch trực + tính cửa sổ ngủ chính theo ca.
+  - Hẹn giờ ngủ ngắn cơ bản (chưa có chấm điểm & gợi ý thông minh).
+  - 1 bài thư giãn ngắn mỗi ngày + thẻ "Notify Home".
+- **Pro — $6.99/tháng hoặc $39.99/năm (Dùng thử 7 ngày cho gói năm):**
+  - Quét ảnh lịch trực không giới hạn (AI Roster Scan).
+  - Pre-Shift Nap thông minh (học theo điểm tỉnh táo) + Live Activity màn hình khóa.
+  - Day Sleep Mode đầy đủ (âm thanh nền tự tắt + checklist tùy biến).
+  - Nợ ngủ 7 ngày + Kế hoạch lật nhịp hồi phục 48h + Thẻ chia sẻ 9:16.
+  - Timeline Caffeine & Ánh sáng theo ca + Nhóm Shift Buddies không giới hạn.
+- **Quy tắc hiển thị Paywall:**
+  - Chỉ hiện SAU KHI người dùng đã thấy cửa sổ ngủ đầu tiên VÀ hoàn thành 1 hành động có giá trị (chạy 1 lần Pre-Shift Nap hoặc mở Day Sleep Mode hoặc bấm vào 48h Flip Plan).
+  - Dùng giao diện **Transparent 7-Day Trial Timeline** (Ngày 1: Mở khóa toàn bộ -> Ngày 5: Nhắc trước khi trừ tiền -> Ngày 7: Bắt đầu gói năm $39.99, hủy 1 chạm).
+  - Bảng so sánh trung thực: chỉ nêu tính năng (Roster import, Pre-shift nap, Day sleep mode, 48h recovery, Annual price) — không công kích thương hiệu khác, không giá gạch ngang giả, không đếm ngược giả.
+- **Team / Khoa (Giai đoạn 2 — chỉ tạo sẵn khung data model):** $3.99/người/tháng cho trưởng khoa/bệnh viện (báo cáo ẩn danh theo nhóm >= 15 người, tuyệt đối không lộ lịch/giấc ngủ cá nhân).
+- **Bản địa hóa Việt Nam / ĐNÁ (giai đoạn mở rộng):** 39.000–59.000đ/tháng, đánh vào điều dưỡng bệnh viện & công nhân khu công nghiệp qua TikTok/Facebook tiếng Việt.
+- *Lưu ý minh họa quy mô:* 20.000 người dùng Pro x $39,99/năm ≈ $800k doanh thu gộp trước phí Store (15–30%), thuế và chi phí marketing — đây là phép tính minh họa, không phải dự báo cam kết.
+
+========================
+9. ĐỘNG CƠ VIRAL & GIỮ CHÂN (4 VÒNG LẶP CỐT LÕI)
+========================
+1. **Vòng Viral 1 — "4-Second Roster Scan" (Nội dung ngắn gây sốc thị giác):**
+   - Tối ưu thao tác chụp/dán lịch trực cho ra kết quả mượt như ma thuật trong <4 giây -> đây là phân cảnh chủ lực cho mọi video TikTok/Reels.
+2. **Vòng Viral 2 — Thẻ "Night Shift Receipt" 9:16 (Chia sẻ khoe độ "chiến"):**
+   - Sau chuỗi 2–4 ca đêm, tự sinh thẻ dọc 9:16 tối giản phong cách tối/ngầu (giống biên lai trực đêm):
+     `3x 12H NIGHTS DONE • SLEEP DEBT: 5.2H • RECOVERY: 68/100 • 48H FLIP PLAN ACTIVE`
+   - 1 chạm chia sẻ lên TikTok/IG Story. **Bắt buộc có chế độ xem trước và tự động ẩn:** tên bệnh viện, tên khoa, lịch trực chi tiết, dữ liệu sức khỏe nhạy cảm. Gắn watermark nhỏ tinh tế `shiftsleep.app`.
+3. **Vòng Viral 3 — Vé "Notify Home" & Lock Screen Widget:**
+   - 1 chạm gửi thẻ giờ ngủ ngày cho vợ/chồng/bạn cùng nhà -> người thân thấy tiện và hỏi/giới thiệu tiếp.
+   - Live Activity trên màn hình khóa tạo nhận diện thương hiệu tự nhiên trong các video vlog tan ca.
+4. **Vòng Viral 4 — Shift Buddies & Referral "Give 14 Days / Get 14 Days":**
+   - Tạo nhóm đồng nghiệp cùng ca/khoa bằng mã mời 6 ký tự. Streak chung của cả nhóm khi mọi người log đủ giấc ngủ theo kế hoạch.
+   - Không bảng xếp hạng công khai, không làm xấu hổ người ngủ thiếu.
+   - Mời 1 đồng nghiệp nhập lịch thành công -> cả hai nhận 14 ngày Pro miễn phí (tối đa cộng dồn 6 tháng để tránh lạm dụng).
+
+Chỉ số tăng trưởng bắt buộc đo ngay từ v1:
+- `roster_import_rate` (% user nhập/quét lịch trong onboarding) & `time_to_first_sleep_window_sec`.
+- `first_nap_or_daysleep_48h_rate`.
+- Retention D7 / D30 (phân tách nhóm có lịch trực vs không lịch trực) & tỷ lệ ở lại sau lần xoay ca đầu tiên (`post_rotation_retention`).
+- `share_cards_per_100_wau` (tổng thẻ 9:16 + thẻ Notify Home tạo ra / 100 WAU).
+- `referral_k_factor` (lượt cài đặt từ mã mời đồng nghiệp).
+- Tỷ lệ Free -> Trial, Trial -> Paid (ngày 7), và Refund/Cancel rate.
+
+========================
+10. MA TRẬN VƯỢT ĐỐI THỦ (DÙNG ĐỂ CHỐT TÍNH NĂNG)
+========================
+- **Calm / Headspace:** Mạnh thương hiệu & thư viện thiền. Yếu: thiết kế cho giờ hành chính 9-to-5, giá đắt gấp đôi. -> Thắng bằng Roster-First + giá bằng một nửa + không đốt tiền làm hàng trăm bài audio.
+- **Sleep Cycle / AutoSleep:** Mạnh đo giấc ngủ & báo thức thông minh. Yếu: thụ động (đo sau khi ngủ), không lên kế hoạch theo ca xoay. -> Thắng bằng kế hoạch chủ động (Pre-shift nap, Caffeine cutoff, 48h flip).
+- **App chuyên ca kíp nhỏ:** Chứng minh nhu cầu thật nhưng UX cũ, thiếu vòng lặp xã hội. -> Thắng bằng tốc độ quét lịch <4 giây + Live Activity + Shift Buddies + cộng đồng y tá.
+
+========================
+11. TUÂN THỦ Y TẾ, AN TOÀN LÁI XE & CHÍNH SÁCH STORE (BẮT BUỘC)
+========================
+- Định danh sản phẩm rõ ràng: Công cụ vệ sinh giấc ngủ và lập lịch nghỉ ngơi (sleep hygiene & shift scheduling tool), **KHÔNG phải thiết bị y tế (non-SaMD)**.
+- **Cấm tuyệt đối:** Chẩn đoán rối loạn giấc ngủ ca kíp (SWSD) hay mất ngủ; kê đơn/gợi ý liều melatonin, thuốc ngủ hay thực phẩm chức năng; hứa hẹn "chữa mất ngủ", "tăng X% năng suất", dùng ảnh before/after y tế.
+- **Miễn trừ bắt buộc** trên mọi màn hình có khuyến nghị ngủ/caffeine/ánh sáng:
+  *"For general sleep hygiene and scheduling education only — not medical advice. If you experience persistent sleep problems or feel unsafe driving or working due to drowsiness, consult a physician or occupational health."*
+- **Cảnh báo an toàn lái xe (Drowsy Driving Guardrail):** Nếu người dùng đánh dấu buồn ngủ khi lái xe hoặc mức tỉnh táo = 1/5 ngay sau ca đêm, hiển thị ngay màn hình cảnh báo an toàn (gợi ý nghỉ ngơi tại chỗ, gọi xe hoặc nhờ người đón) — **tuyệt đối không hiện quảng cáo, không hiện paywall, không hiện nút chia sẻ ở màn hình này**.
+- Xin quyền HealthKit / Health Connect tách riêng, giải thích bằng 1 câu; từ chối vẫn dùng đầy đủ app bằng nhập tay.
+- Đầy đủ Privacy Policy, Terms of Service, Restore Purchases và Delete Account trong app trước khi build bản nộp Store.
+
+========================
+12. ĐẦU RA YÊU CẦU
+========================
+Trả theo đúng thứ tự sau, không gộp, không bỏ sót:
+1. **Tóm tắt sản phẩm (10 dòng):** Tệp mục tiêu, wedge, điểm vượt Calm, cơ chế viral, mô hình doanh thu.
+2. **Sơ đồ màn hình & User Flow** (text flow từ mở app -> Aha moment -> Day Sleep/Nap -> Share -> Paywall).
+3. **Spec chi tiết 5 tính năng MVP + 4 cơ chế Viral**, bao gồm xử lý tất cả edge cases ở Mục 4.
+4. **Thuật toán kế hoạch ngủ (Pseudocode hoàn chỉnh + bộ Unit Test cases)** kiểm thử đủ ca xuyên đêm, ca 24h, lịch sát <5h, ngày nghỉ kẹp giữa và Flip Day 48h.
+5. **Data Model** dạng bảng SQL/Schema đầy đủ (bao gồm cột phục vụ Referral & Team ẩn danh).
+6. **Design System rút gọn:** Token màu, typography, spacing, trạng thái OLED True-Black & mẫu layout Live Activity.
+7. **Kiến trúc kỹ thuật & Danh sách API/SDK** (bao gồm luồng OCR Roster Parser + cơ chế fallback khi ảnh mờ).
+8. **Code khung chạy được** (cấu trúc thư mục + các file cốt lõi: `sleepAlgorithm.ts`, `rosterParser.ts`, `HomeScreen`, `NapTimer`, `ShareCard9x16`) chạy sẵn với **dữ liệu mẫu 1 y tá trực 3 ca đêm 12h liên tiếp (19:00–07:00) rồi nghỉ 3 ngày**.
+9. **Spec Paywall (Transparent 7-Day Trial Timeline)**, bảng giá Free / Pro / Team và copy chính xác theo Mục 8.
+10. **Analytics Tracking Plan:** Bảng tên sự kiện (snake_case), thời điểm bắn và các thuộc tính (properties).
+11. **Checklist QA trước khi nộp Store:** Báo thức nền/DND, offline, ca xuyên đêm, DST/đổi múi giờ, dán lịch lỗi, cảnh báo buồn ngủ lái xe, Restore Purchases, Delete Account.
+12. **Rủi ro thực tế & danh mục việc phải làm tay** (tài khoản Apple/Google, kiểm duyệt y tế, bản quyền âm thanh nền, kiểm thử thực tế với 15 y tá) — liệt kê thẳng thắn.
+
+Giọng văn trong app (EN-US): Ngắn gọn, thực tế, tôn trọng như một đồng nghiệp y tá đi ca đêm lâu năm. Không văn hoa, không sến, không dùng emoji trong thông báo hệ thống.
+BỘ 6 PROMPT PHỤ ĐÃ NÂNG CẤP (COPY DÙNG RIÊNG CHO TỪNG KHÂU)
+Prompt phụ 1 — Landing Page có công cụ thử lịch trực (tăng tỷ lệ tải)
+Markdown
+Thiết kế và viết toàn bộ nội dung (EN-US) + cấu trúc HTML/React cho Landing Page 1 trang của ShiftSleep — app ngủ roster-first cho y tá Mỹ làm ca đêm / ca xoay.
+
+- Headline: "Your sleep plan should rotate when your roster does."
+- Sub-headline: "Snap or paste your roster. Get your exact sleep window, pre-shift nap, caffeine cutoff, and 48-hour flip plan — built for night shift, at half the price of Calm."
+
+Bố cục đúng 7 phần theo thứ tự:
+1. **Interactive Hero:** Headline + hộp thử ngay ("Paste a shift or click 'Load 3x12h Nurse Nights'"). Khi bấm tính -> hiện ngay 1 Timeline mẫu (Sleep Window + Pre-Shift Nap + Caffeine Cutoff) + nút tải App Store / Google Play nằm ngay DƯỚI kết quả thử (không đặt trước khi người dùng thấy giá trị).
+2. **Nỗi đau thật:** Mục *"Every sleep app tells you to go to bed at 10 PM."* — mô tả chân thực sáng 7:00 AM sau ca 12 tiếng, không công kích tên thương hiệu nào.
+3. **5 Tính năng MVP + 2 điểm Viral:** Mỗi mục gồm 1 câu lợi ích thực chiến + mô tả mockup màn hình (nhấn mạnh 4-second roster scan, Live Activity màn hình khóa, nút "Notify Home", và thẻ 9:16 Night Shift Receipt).
+4. **Bảng so sánh trung thực:** ShiftSleep vs Generic Sleep Apps (Roster import, Pre-shift nap, Day sleep mode + Notify Home, 48h post-night recovery, Annual price).
+5. **Giá minh bạch:** Free / Pro ($6.99/mo hoặc $39.99/yr kèm 7-day free trial) + chú thích cơ chế "Give 14 days, Get 14 days" cho đồng nghiệp cùng khoa.
+6. **FAQ thực tế:** Có chẩn đoán bệnh không? (Không) | Không có Apple Watch có dùng được không? (Được, nhập tay) | Ảnh lịch trực có bị lưu hay bán không? (Không, chỉ dùng tạo lịch) | Hủy gói thế nào?
+7. **Chân trang Miễn trừ Y tế:** Chữ rõ ràng, dễ đọc, đúng chuẩn sleep hygiene & drowsy driving safety.
+
+Ràng buộc: Không bịa testimonial, không bịa số sao hay lượt tải. Chỗ đánh giá người dùng ghi rõ placeholder `[Real RN reviews will be added post-launch]`.
+Prompt phụ 2 — ASO App Store & Google Play (chuẩn ký tự, chống từ chối)
+Markdown
+Viết trọn bộ ASO bản tiếng Anh Mỹ (EN-US) cho ShiftSleep để nộp Apple App Store và Google Play:
+
+1. **App Name** (<= 30 ký tự): chứa "ShiftSleep" + từ khóa "Night Shift Sleep". Đề xuất 3 phương án và đếm chính xác số ký tự từng phương án.
+2. **iOS Subtitle** (<= 30 ký tự): chứa "Roster, Naps & Recovery" (đếm ký tự).
+3. **iOS Keyword Field** (<= 100 ký tự, ngăn cách bằng dấu phẩy, không khoảng trắng thừa, không lặp từ đã có trong Name/Subtitle): tối ưu cho nurse, rotating shift, circadian, nap timer, day sleep, caffeine, work schedule.
+4. **Google Play Short Description** (<= 80 ký tự, đếm chính xác).
+5. **Long Description** (2.000–3.000 ký tự):
+   - 3 dòng mở đầu đánh thẳng vào cảnh 7:00 AM tan ca đêm 12 tiếng.
+   - 5 tính năng MVP + Live Activity & Notify Home trình bày dạng bullet dễ quét.
+   - Giá, điều kiện dùng thử 7 ngày, cơ chế gia hạn rõ ràng.
+   - Đoạn miễn trừ y tế ở cuối (không chẩn đoán, không thay thế bác sĩ).
+6. **Bộ 6 Screenshot Captions (chữ lớn trên ảnh store):**
+   - Ảnh 1 bắt buộc là: *"Snap your roster. Sleep on your shift's schedule."*
+   - Ảnh 2–6: Pre-Shift Nap, Day Sleep Mode + Notify Home, 48h Flip Recovery, Caffeine Cutoff Timeline, Half the price of Calm.
+
+Cấm tuyệt đối: "best", "#1", "clinically proven", "cure insomnia", "fix shift work sleep disorder", hay bất kỳ cam kết phần trăm cải thiện sức khỏe nào.
+Prompt phụ 3 — Paywall kiểu Trial Timeline & A/B Test
+Markdown
+Thiết kế đầy đủ UX, Copy (EN-US) và Analytics cho màn hình Paywall của ShiftSleep:
+
+Quy tắc bắt buộc:
+- Chỉ kích hoạt sau khi user đã thấy cửa sổ ngủ đầu tiên VÀ đã thử ít nhất 1 tính năng lõi (Nap / Day Sleep / 48h Flip Plan).
+- Headline: **"Built for your shift. Half the price of Calm."**
+- Hiển thị **Transparent 7-Day Trial Timeline** (3 mốc dọc: *Today: Unlock AI roster scan, 48h flip plans & smart naps* -> *Day 5: We'll remind you before your trial ends* -> *Day 7: $39.99/year starts — cancel anytime in 1 tap*).
+- Đúng 5 lợi ích Pro viết bằng ngôn ngữ dân đi ca (không viết ngôn ngữ kỹ thuật).
+- 2 gói chọn: **$39.99/year** (badge: *"Best for rotating rosters — 7-day free trial"*) và **$6.99/month**. Hiện rõ giá thực tế và chu kỳ gia hạn ngay trên/dưới nút CTA đúng quy định Apple/Google.
+- Bắt buộc có: nút X đóng rõ ràng (không làm mờ, không delay), nút Restore Purchases, link Terms & Privacy.
+- Cấm: đồng hồ đếm ngược giả, giá gạch ngang bịa, câu nút đóng gây tội lỗi ("No thanks, I prefer being exhausted").
+
+Thiết kế đúng 1 bài A/B Test sau paywall gốc:
+- Variant A: Nhấn mạnh **48-Hour Post-Night Recovery Plan** (hồi phục nhanh sau chuỗi 3 ca đêm).
+- Variant B: Nhấn mạnh **Smart Pre-Shift Nap + Caffeine Cutoff** (đỡ sập nguồn lúc 3 giờ sáng).
+Liệt kê bảng sự kiện analytics (`paywall_viewed`, `trial_started`, `paywall_dismissed`, `trial_converted_d7`) kèm property `variant` và `trigger_source`.
+Prompt phụ 4 — 12 Kịch bản TikTok / Reels Viral (giữ chân 3 giây đầu + kéo bình luận)
+Markdown
+Viết 12 kịch bản video dọc 20–38 giây (EN-US) cho kênh TikTok/Reels của ShiftSleep nhắm vào y tá làm ca đêm ở Mỹ.
+Mỗi kịch bản gồm đủ 5 mục:
+- **[0–3s] Pattern-Interrupt Hook** (lời thoại + hành động thị giác)
+- **[3–20s] Quay màn hình app thật** (chỉ rõ màn hình nào, thao tác gì)
+- **[20–30s] Payoff & Kết mở A-vs-B** (câu hỏi hai phe để kéo bình luận)
+- **On-screen text** (tối đa 7 chữ/dòng, dễ đọc trên nền tối)
+- **Caption + 4 hashtag ngách** (#nightshiftnurse, #rnlife...)
+
+Phân bổ đều 4 nhóm kịch bản viral (mỗi nhóm 3 kịch bản):
+1. **"4-Second Roster Scan"**: Tan ca 7:00 AM hoặc vừa nhận lịch tháng mới trên Kronos -> chụp ảnh/dán vào app -> hiện ngay lịch ngủ & giờ cắt caffeine.
+2. **"20 min vs 90 min Pre-Shift Nap"**: Chạy tính năng Nap thật + quay Lock Screen Live Activity -> chấm tỉnh táo lúc dậy.
+3. **"Post-3-Nights Receipt (48h Flip)"**: Khoe thẻ dọc 9:16 Night Shift Receipt sau 3 ca đêm liên tiếp và cách lật nhịp trong 48 giờ.
+4. **"Don't Wake Me Up at 11 AM"**: Dùng nút "Notify Home" gửi thẳng giờ ngủ ngày cho vợ/chồng/bạn cùng nhà (kịch bản đánh vào nỗi đau bị người nhà gọi dậy lúc giữa trưa).
+
+Quy tắc tuân thủ & chân thực:
+- Không diễn viên đóng giả y tá mặc đồ scrubs nói kiểu quảng cáo bán hàng; dùng POV màn hình điện thoại, xe đậu bãi đỗ sau ca (xe dừng hẳn, không quay lúc đang lái), hoặc góc bàn/giường phòng tối.
+- Không lộ tên bệnh viện, bảng tên, thông tin bệnh nhân hay đồng phục nhận diện nơi làm việc.
+- Không hứa tăng X% giấc ngủ, không nhắc chẩn đoán bệnh hay liều thuốc.
+Prompt phụ 5 — Onboarding 4 bước, 4 Thông báo đẩy & Tin nhắn "Notify Home"
+Markdown
+Viết toàn bộ microcopy (EN-US, ngắn gọn, tôn trọng, 0 emoji ở thông báo hệ thống) cho ShiftSleep:
+
+1. **Onboarding 4 bước:**
+   - Bước 1 (Role): Registered Nurse (12h) đặt đầu tiên, tiếp theo là Healthcare / EMS, Warehouse / Logistics, First Responder, Manufacturing, Hospitality, Other.
+   - Bước 2 (Shift Pattern): 12h Nights, 12h Days, Rotating Day/Night, 24/48, 3x8h, Panama 2-2-3.
+   - Bước 3 (Roster Input): Nút chính "Snap or Paste This Week's Roster" + nút phụ "Try a sample 3-night nurse schedule" để thử ngay trong 1 chạm.
+   - Bước 4 (First Value / Aha Screen): Hiện cửa sổ ngủ đầu tiên + 1 câu giải thích vì sao + nút "Start with this plan" (chưa bắt đăng ký tài khoản hay thanh toán).
+
+2. **Câu xin quyền (Permission Priming — tối đa 1 câu/quyền):**
+   - Quyền Thông báo (nêu rõ chỉ gửi đúng 4 mốc quanh ca, không spam).
+   - Quyền HealthKit / Health Connect (nêu rõ là tùy chọn, từ chối vẫn dùng bình thường).
+   - Quyền Camera/Ảnh (chỉ dùng để đọc lịch trực).
+
+3. **4 Loại Thông báo đẩy + 1 Thông báo xoay ca (mỗi loại 3 biến thể luân phiên, tối đa 2 dòng, 0 emoji):**
+   - (a) Sắp tới giờ ngủ chính
+   - (b) Sắp tới giờ ngủ ngắn trước ca
+   - (c) Giờ dậy
+   - (d) Giờ cắt caffeine hôm nay
+   - (e) Lịch vừa xoay — kế hoạch ngủ đã tự tính lại
+
+4. **3 Mẫu tin nhắn "Notify Home" (1 chạm gửi người nhà trước khi bật Day Sleep Mode):**
+   - Mẫu 1: Gửi vợ/chồng (ngắn, tình cảm thực tế).
+   - Mẫu 2: Gửi bạn cùng phòng (rõ ràng, lịch sự).
+   - Mẫu 3: Gửi nhóm gia đình (báo lịch chuỗi 3 đêm liên tiếp).
+
+Quy tắc: Nếu user tắt thông báo, hiển thị banner nhỏ không làm phiền trên Home để tự xem giờ, và không hỏi lại quyền thông báo quá 1 lần trong 30 ngày.
+Prompt phụ 6 (MỚI) — Prompt điều khiển Cursor / Lovable / Bolt build theo từng Phase (chống cụt code)
+Markdown
+Dùng Master Prompt ShiftSleep ở trên làm nguồn sự thật duy nhất (Single Source of Truth).
+Chúng ta sẽ build ứng dụng này theo 4 Phase tuần tự. Tuyệt đối KHÔNG viết code giả/placeholder bỏ trống logic. Sau mỗi Phase, dừng lại, liệt kê các file vừa tạo và cách tự test nhanh, rồi chờ tôi gõ "NEXT PHASE".
+
+- **PHASE 1 (Core Engine & Roster):** Khởi tạo project, design tokens (OLED Dark mode), data model, `sleepAlgorithm.ts` kèm đủ 6 unit test edge cases (ca xuyên đêm, ca 24h, turnaround <5h, 1 ngày nghỉ giữa 2 chuỗi đêm, flip 48h, đổi múi giờ), bộ `rosterParser.ts` (nhận text + mock OCR + 7 mẫu ca), và dữ liệu mẫu 1 y tá trực 3 ca đêm 12h liên tiếp rồi nghỉ 3 ngày.
+- **PHASE 2 (Onboarding 4 bước + Home + Pre-Shift Nap):** Luồng Onboarding ra cửa sổ ngủ trong <90s, màn hình Home với Timeline 24h (ca làm + ngủ + caffeine cutoff), màn hình Pre-Shift Nap hẹn giờ 20p/90p + chấm điểm tỉnh táo 1–5 + khung hiển thị Live Activity preview.
+- **PHASE 3 (Day Sleep Mode + 48h Recovery + Viral Share Engine):** Màn hình Day Sleep nền đen tuyệt đối, checklist 30s, nút 1 chạm tạo tin nhắn "Notify Home", âm thanh nền có hẹn giờ tắt cứng, màn hình Recovery 48h và bộ xuất ảnh **9:16 Night Shift Receipt Card** (tự ẩn thông tin nhạy cảm, có preview trước khi chia sẻ).
+- **PHASE 4 (Paywall + Shift Buddies + Compliance/Settings):** Paywall Transparent 7-Day Trial Timeline (kèm cờ A/B test), màn hình Shift Buddies + mã mời "Give 14d / Get 14d", màn hình cảnh báo an toàn lái xe (không ads/paywall), Settings (Export JSON, Delete Account, Restore Purchases) và lớp tracking Analytics (PostHog events).
+
+Bắt đầu thực thi **PHASE 1** ngay bây giờ.

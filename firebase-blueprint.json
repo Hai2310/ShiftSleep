@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "ShiftSleep user profile, sleep algorithm settings, notification preferences, and referral/trial metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "displayName": { "type": "string", "description": "Optional user display name" },
+        "role": { "type": "string", "description": "Shift worker role, e.g. Registered Nurse (12h)" },
+        "shiftPattern": { "type": "string", "description": "Primary shift pattern template" },
+        "timezone": { "type": "string", "description": "IANA timezone ID" },
+        "targetSleepMin": { "type": "integer", "description": "Target sleep duration in minutes (360-600)" },
+        "commuteMin": { "type": "integer", "description": "One-way commute minutes (0-180)" },
+        "prepMin": { "type": "integer", "description": "Pre-shift preparation minutes (0-180)" },
+        "windDownMin": { "type": "integer", "description": "Post-shift wind-down minutes (0-180)" },
+        "caffeineBufferMin": { "type": "integer", "description": "Caffeine cutoff buffer before sleep in minutes (360-600)" },
+        "planTier": { "type": "string", "enum": ["free", "pro_trial", "pro", "team"], "description": "Subscription tier" },
+        "referralCode": { "type": "string", "description": "Unique referral code for Give 14d / Get 14d" },
+        "proBonusDays": { "type": "integer", "description": "Accumulated referral bonus Pro days (max 180)" },
+        "trialEndEpochMs": { "type": "integer", "description": "Epoch ms when 7-day trial ends" },
+        "activeBuddyGroupId": { "type": "string", "description": "Active Shift Buddies invite code / group ID" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether 4-step onboarding finished" },
+        "notifyMainSleep": { "type": "boolean", "description": "Main sleep window reminder toggle" },
+        "notifyPreShiftNap": { "type": "boolean", "description": "Pre-shift nap reminder toggle" },
+        "notifyWakeAlarm": { "type": "boolean", "description": "Wake alarm reminder toggle" },
+        "notifyCaffeineCutoff": { "type": "boolean", "description": "Caffeine cutoff reminder toggle" },
+        "healthConnectEnabled": { "type": "boolean", "description": "Optional Health Connect sync toggle" },
+        "sunglassesReminder": { "type": "boolean", "description": "Post-night-shift sunglasses light guardrail toggle" },
+        "paywallVariant": { "type": "string", "enum": ["A", "B"], "description": "Paywall A/B test variant" },
+        "paywallTriggerCount": { "type": "integer", "description": "Number of times paywall was shown" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "role",
+        "shiftPattern",
+        "timezone",
+        "targetSleepMin",
+        "commuteMin",
+        "prepMin",
+        "windDownMin",
+        "caffeineBufferMin",
+        "planTier",
+        "referralCode",
+        "onboardingCompleted",
+        "notifyMainSleep",
+        "notifyPreShiftNap",
+        "notifyWakeAlarm",
+        "notifyCaffeineCutoff",
+        "paywallVariant",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Single work shift or scheduled day off on the user's roster.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "startEpochMs": { "type": "integer", "description": "Shift start instant in UTC epoch ms" },
+        "endEpochMs": { "type": "integer", "description": "Shift end instant in UTC epoch ms" },
+        "shiftType": { "type": "string", "enum": ["night", "day", "h24", "off"], "description": "Shift classification" },
+        "source": { "type": "string", "enum": ["ocr", "paste", "template", "manual"], "description": "Import source" },
+        "timezone": { "type": "string", "description": "IANA timezone ID for this shift" },
+        "unitLabel": { "type": "string", "description": "Optional private unit label (stripped from share cards)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "startEpochMs",
+        "endEpochMs",
+        "shiftType",
+        "source",
+        "timezone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SleepLog": {
+      "title": "SleepLog",
+      "description": "Completed sleep episode used to compute 7-day sleep debt and recovery score.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "startEpochMs": { "type": "integer", "description": "Sleep start epoch ms" },
+        "endEpochMs": { "type": "integer", "description": "Sleep end epoch ms" },
+        "durationMin": { "type": "integer", "description": "Actual sleep duration in minutes" },
+        "source": { "type": "string", "enum": ["manual", "day_sleep", "health_connect"], "description": "Log source" },
+        "alertnessRating": { "type": "integer", "description": "1-5 self-rated alertness after waking" },
+        "drowsyDrivingFlag": { "type": "boolean", "description": "True if user flagged drowsy driving risk" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "startEpochMs",
+        "endEpochMs",
+        "durationMin",
+        "source",
+        "alertnessRating",
+        "drowsyDrivingFlag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NapSession": {
+      "title": "NapSession",
+      "description": "Pre-shift nap session and post-nap alertness rating used to personalize future nap durations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "plannedMin": { "type": "integer", "description": "Planned nap duration (e.g. 20 or 90)" },
+        "actualMin": { "type": "integer", "description": "Actual elapsed nap minutes" },
+        "startedEpochMs": { "type": "integer", "description": "Nap start epoch ms" },
+        "endedEpochMs": { "type": "integer", "description": "Nap end epoch ms" },
+        "alertnessAfter": { "type": "integer", "description": "1-5 alertness rating after waking" },
+        "soundType": { "type": "string", "description": "Background sound selected" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "plannedMin",
+        "actualMin",
+        "startedEpochMs",
+        "endedEpochMs",
+        "alertnessAfter",
+        "soundType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuddyGroup": {
+      "title": "BuddyGroup",
+      "description": "Privacy-safe Shift Buddies unit group tracking shared adherence streak without personal health exposure.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Unit or crew name" },
+        "inviteCode": { "type": "string", "description": "6-character uppercase invite code matching document ID" },
+        "createdBy": { "type": "string", "description": "Creator Firebase UID" },
+        "streakDays": { "type": "integer", "description": "Collective sleep-plan streak in days" },
+        "memberUids": { "type": "array", "description": "Bounded list of member UIDs (max 30)" },
+        "memberCount": { "type": "integer", "description": "Total members in group (1-30)" },
+        "lastSyncDate": { "type": "string", "description": "YYYY-MM-DD last collective check-in date" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "name",
+        "inviteCode",
+        "createdBy",
+        "streakDays",
+        "memberUids",
+        "memberCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and ShiftSleep settings isolated to owner UID."
+    },
+    "/users/{userId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/Shift" },
+      "description": "User's work roster shifts."
+    },
+    "/users/{userId}/sleep_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SleepLog" },
+      "description": "User's 7-day sleep logs for debt and recovery calculation."
+    },
+    "/users/{userId}/nap_sessions/{napId}": {
+      "schema": { "$ref": "#/entities/NapSession" },
+      "description": "User's completed pre-shift nap sessions."
+    },
+    "/buddy_groups/{groupId}": {
+      "schema": { "$ref": "#/entities/BuddyGroup" },
+      "description": "Shared Shift Buddies unit groups keyed by 6-character invite code."
+    }
+  }
+}

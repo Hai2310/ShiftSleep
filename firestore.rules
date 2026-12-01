@@ -1,0 +1,309 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 60 &&
+        data.shiftPattern is string && data.shiftPattern.size() >= 1 && data.shiftPattern.size() <= 60 &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64 &&
+        data.targetSleepMin is int && data.targetSleepMin >= 360 && data.targetSleepMin <= 600 &&
+        data.commuteMin is int && data.commuteMin >= 0 && data.commuteMin <= 180 &&
+        data.prepMin is int && data.prepMin >= 0 && data.prepMin <= 180 &&
+        data.windDownMin is int && data.windDownMin >= 0 && data.windDownMin <= 180 &&
+        data.caffeineBufferMin is int && data.caffeineBufferMin >= 360 && data.caffeineBufferMin <= 600 &&
+        data.planTier is string && data.planTier in ['free', 'pro_trial', 'pro', 'team'] &&
+        data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 16 &&
+        data.onboardingCompleted is bool &&
+        data.notifyMainSleep is bool &&
+        data.notifyPreShiftNap is bool &&
+        data.notifyWakeAlarm is bool &&
+        data.notifyCaffeineCutoff is bool &&
+        data.paywallVariant is string && data.paywallVariant in ['A', 'B'] &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        (!('proBonusDays' in data) || (data.proBonusDays is int && data.proBonusDays >= 0 && data.proBonusDays <= 180)) &&
+        (!('trialEndEpochMs' in data) || (data.trialEndEpochMs is int && data.trialEndEpochMs >= 0)) &&
+        (!('activeBuddyGroupId' in data) || (data.activeBuddyGroupId is string && data.activeBuddyGroupId.size() <= 128)) &&
+        (!('healthConnectEnabled' in data) || data.healthConnectEnabled is bool) &&
+        (!('sunglassesReminder' in data) || data.sunglassesReminder is bool) &&
+        (!('paywallTriggerCount' in data) || (data.paywallTriggerCount is int && data.paywallTriggerCount >= 0 && data.paywallTriggerCount <= 1000)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShift(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.startEpochMs is int && data.startEpochMs > 0 &&
+        data.endEpochMs is int && data.endEpochMs > data.startEpochMs &&
+        data.shiftType is string && data.shiftType in ['night', 'day', 'h24', 'off'] &&
+        data.source is string && data.source in ['ocr', 'paste', 'template', 'manual'] &&
+        data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64 &&
+        (!('unitLabel' in data) || (data.unitLabel is string && data.unitLabel.size() <= 60)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSleepLog(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.startEpochMs is int && data.startEpochMs > 0 &&
+        data.endEpochMs is int && data.endEpochMs > data.startEpochMs &&
+        data.durationMin is int && data.durationMin >= 10 && data.durationMin <= 1440 &&
+        data.source is string && data.source in ['manual', 'day_sleep', 'health_connect'] &&
+        data.alertnessRating is int && data.alertnessRating >= 1 && data.alertnessRating <= 5 &&
+        data.drowsyDrivingFlag is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNapSession(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+        data.plannedMin is int && data.plannedMin >= 10 && data.plannedMin <= 180 &&
+        data.actualMin is int && data.actualMin >= 0 && data.actualMin <= 240 &&
+        data.startedEpochMs is int && data.startedEpochMs > 0 &&
+        data.endedEpochMs is int && data.endedEpochMs >= data.startedEpochMs &&
+        data.alertnessAfter is int && data.alertnessAfter >= 1 && data.alertnessAfter <= 5 &&
+        data.soundType is string && data.soundType.size() >= 1 && data.soundType.size() <= 32 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBuddyGroup(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 12 && data.inviteCode.matches('^[A-Z0-9]+$') &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 30 &&
+        (data.memberUids[0] is string) &&
+        data.memberCount is int && data.memberCount == data.memberUids.size() &&
+        (!('lastSyncDate' in data) || (data.lastSyncDate is string && data.lastSyncDate.size() <= 20)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER PROFILE & USER-SCOPED SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'role', 'shiftPattern', 'timezone', 'targetSleepMin',
+          'commuteMin', 'prepMin', 'windDownMin', 'caffeineBufferMin',
+          'planTier', 'referralCode', 'onboardingCompleted',
+          'notifyMainSleep', 'notifyPreShiftNap', 'notifyWakeAlarm',
+          'notifyCaffeineCutoff', 'paywallVariant', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'role', 'shiftPattern', 'timezone',
+          'targetSleepMin', 'commuteMin', 'prepMin', 'windDownMin',
+          'caffeineBufferMin', 'planTier', 'referralCode', 'proBonusDays',
+          'trialEndEpochMs', 'activeBuddyGroupId', 'onboardingCompleted',
+          'notifyMainSleep', 'notifyPreShiftNap', 'notifyWakeAlarm',
+          'notifyCaffeineCutoff', 'healthConnectEnabled', 'sunglassesReminder',
+          'paywallVariant', 'paywallTriggerCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().referralCode == existing().referralCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'shiftPattern', 'timezone', 'targetSleepMin',
+          'commuteMin', 'prepMin', 'windDownMin', 'caffeineBufferMin',
+          'planTier', 'proBonusDays', 'trialEndEpochMs', 'activeBuddyGroupId',
+          'onboardingCompleted', 'notifyMainSleep', 'notifyPreShiftNap',
+          'notifyWakeAlarm', 'notifyCaffeineCutoff', 'healthConnectEnabled',
+          'sunglassesReminder', 'paywallVariant', 'paywallTriggerCount', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Shifts subcollection
+      match /shifts/{shiftId} {
+        allow get: if isOwner(userId) && isValidId(shiftId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(shiftId) &&
+          incoming().keys().hasAll([
+            'userId', 'startEpochMs', 'endEpochMs', 'shiftType',
+            'source', 'timezone', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'startEpochMs', 'endEpochMs', 'shiftType',
+            'source', 'timezone', 'unitLabel', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidShift(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(shiftId) &&
+          isValidShift(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'startEpochMs', 'endEpochMs', 'shiftType', 'source',
+            'timezone', 'unitLabel', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(shiftId);
+      }
+
+      // Sleep logs subcollection
+      match /sleep_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll([
+            'userId', 'startEpochMs', 'endEpochMs', 'durationMin',
+            'source', 'alertnessRating', 'drowsyDrivingFlag', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'startEpochMs', 'endEpochMs', 'durationMin',
+            'source', 'alertnessRating', 'drowsyDrivingFlag', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidSleepLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidSleepLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'startEpochMs', 'endEpochMs', 'durationMin', 'source',
+            'alertnessRating', 'drowsyDrivingFlag', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      // Pre-shift nap sessions subcollection
+      match /nap_sessions/{napId} {
+        allow get: if isOwner(userId) && isValidId(napId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(napId) &&
+          incoming().keys().hasAll([
+            'userId', 'plannedMin', 'actualMin', 'startedEpochMs',
+            'endedEpochMs', 'alertnessAfter', 'soundType', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'plannedMin', 'actualMin', 'startedEpochMs',
+            'endedEpochMs', 'alertnessAfter', 'soundType', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidNapSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(napId) &&
+          isValidNapSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'actualMin', 'endedEpochMs', 'alertnessAfter', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(napId);
+      }
+    }
+
+    // --- SHIFT BUDDIES GROUPS (KEYED BY INVITE CODE, ZERO PII) ---
+
+    match /buddy_groups/{groupId} {
+      // Exact-ID get allows joining by 6-char invite code (contains zero PII or health logs)
+      allow get: if isSignedIn() && isValidId(groupId);
+      // Scoped list query strictly requires client .whereArrayContains("memberUids", uid)
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.memberUids);
+
+      allow create: if isSignedIn() &&
+        isValidId(groupId) &&
+        incoming().keys().hasAll([
+          'name', 'inviteCode', 'createdBy', 'streakDays',
+          'memberUids', 'memberCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'name', 'inviteCode', 'createdBy', 'streakDays',
+          'memberUids', 'memberCount', 'lastSyncDate', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().inviteCode == groupId &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().memberCount == 1 &&
+        isValidBuddyGroup(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(groupId) &&
+        isValidBuddyGroup(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Join group with invite code
+          (
+            !(request.auth.uid in existing().memberUids) &&
+            (request.auth.uid in incoming().memberUids) &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberCount == existing().memberCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberCount', 'updatedAt'])
+          ) ||
+          // Action 2: Member logs sleep plan adherence & increments collective streak
+          (
+            (request.auth.uid in existing().memberUids) &&
+            incoming().memberUids == existing().memberUids &&
+            incoming().memberCount == existing().memberCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['streakDays', 'lastSyncDate', 'updatedAt'])
+          ) ||
+          // Action 3: Leave group
+          (
+            (request.auth.uid in existing().memberUids) &&
+            !(request.auth.uid in incoming().memberUids) &&
+            existing().memberUids.hasAll(incoming().memberUids) &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            incoming().memberCount == existing().memberCount - 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'memberCount', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(groupId) && existing().createdBy == request.auth.uid;
+    }
+  }
+}

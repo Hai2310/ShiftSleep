@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ShiftSleep</string>
+    <string name="positioning_tagline">40% less than Calm. Built for your shift, not for 9-to-5.</string>
+    <string name="medical_disclaimer">For general sleep hygiene and scheduling education only — not medical advice. If you experience persistent sleep problems or feel unsafe driving or working due to drowsiness, consult a physician or occupational health.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="try_sample_schedule">Try sample 3-night nurse schedule</string>
+    <string name="drowsy_warning_title">Pause Before Driving</string>
+    <string name="drowsy_warning_body">You reported severe fatigue after a night shift. Do not drive drowsy. Take a 20-minute rest in your parked car, request a rideshare, or call someone to pick you up.</string>
+    <string name="notify_home_title">Notify Home</string>
+    <string name="notify_home_footer">Sent with ShiftSleep - sleep plans for night shift: shiftsleep.app</string>
+    <string name="start_day_sleep">Start Day Sleep</string>
+    <string name="start_pre_shift_nap">Pre-Shift Nap</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_roster">Roster</string>
+    <string name="nav_nap">Nap</string>
+    <string name="nav_recovery">Recovery</string>
+    <string name="nav_more">More</string>
+</resources>
